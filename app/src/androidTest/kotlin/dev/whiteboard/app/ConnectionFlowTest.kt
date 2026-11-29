@@ -130,6 +130,12 @@ class ConnectionFlowTest {
         description("End: 2.").click()
         clickTestDialogText(device, "Free end")
         revealTestDialogText(device, "End: X coordinate")
+        testDialogField(device, "End: X coordinate").click()
+        withTimeout(10_000) {
+            val shown = Regex("\\bmInputShown=true\\b")
+            while (!shown.containsMatchIn(device.executeShellCommand("dumpsys input_method"))) delay(50)
+        }
+        capture.snapshot("connection-free-end-keyboard", includeWindowState = true)
         clickTestDialogText(device, "Apply")
         val saved = save(board) { it.elements.size == 3 }
         val edge = saved.elements.last() as Connector

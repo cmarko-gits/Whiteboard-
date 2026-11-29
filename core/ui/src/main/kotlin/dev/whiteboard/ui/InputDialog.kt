@@ -3,6 +3,8 @@ package dev.whiteboard.ui
 import android.os.Build
 import android.view.View
 import android.view.ViewTreeObserver
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -242,7 +244,7 @@ fun InputDialog(dismiss: () -> Unit, content: @Composable (closeKeyboard: () -> 
     }
 }
 
-/** Material alert variant with close actions bound to the alert's own input window. */
+/** Material input alert that keeps its surface above system bars and the keyboard. */
 @Composable
 fun InputAlertDialog(
     onDismissRequest: () -> Unit,
@@ -251,7 +253,7 @@ fun InputAlertDialog(
     confirmButton: @Composable (closeKeyboard: () -> Unit) -> Unit,
     dismissButton: @Composable (closeKeyboard: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
-    properties: DialogProperties = DialogProperties()
+    properties: DialogProperties = DialogProperties(decorFitsSystemWindows = false)
 ) {
     val input = remember { DialogInputCloser() }
     val owner = rememberOwnerInputCloser()
@@ -262,7 +264,7 @@ fun InputAlertDialog(
             input.close()
             onDismissRequest()
         },
-        modifier = modifier,
+        modifier = modifier.systemBarsPadding().imePadding(),
         properties = properties,
         title = title,
         text = {

@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import dev.whiteboard.core.model.BoardTemplate
 import dev.whiteboard.ui.*
 import dev.whiteboard.ui.R
@@ -33,8 +32,6 @@ fun NewBoardDialog(dismiss: () -> Unit, create: (String, BoardTemplate) -> Unit)
     val cancelFocus = remember { FocusRequester() }
     InputAlertDialog(
         onDismissRequest = dismiss,
-        modifier = Modifier.systemBarsPadding().imePadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
         title = { Text(stringResource(R.string.new_board)) },
         text = { closeKeyboard ->
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
