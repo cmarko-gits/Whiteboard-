@@ -52,8 +52,8 @@ class MindMapBranchRemovalFlowTest {
         error("Enabled clickable dialog action was not exposed: $value")
     }
     private fun selectAll() {
-        control("More actions").click()
-        text("Select all objects").click()
+        clickTestDialogDescription("More actions")
+        clickTestDialogText(device, "Select all objects")
     }
 
     @After fun cleanup(): Unit = runBlocking {
@@ -147,7 +147,7 @@ class MindMapBranchRemovalFlowTest {
         clickTestDialogText(device, context.getString(R.string.cut))
         button("Cut branch").click()
         text("Unsaved changes")
-        control("More actions").click()
+        clickTestDialogDescription("More actions")
         clickTestDialogText(device, context.getString(R.string.paste))
         val pasted = saveAndRead(board) { it.elements.size == 3 && it.mindMaps.size == 1 && it.mindMaps.single().id != tree.id }
         assertEquals(1, pasted.visibleElements.size)
