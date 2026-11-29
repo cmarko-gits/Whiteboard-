@@ -40,7 +40,7 @@ class MindMapEditorFlowTest {
         clickTestDialogText(device, value)
     }
     private fun mapActions() {
-        control("More actions").click()
+        clickTestDialogDescription("More actions")
         click("Mind maps")
         text("Done")
         device.waitForIdle()

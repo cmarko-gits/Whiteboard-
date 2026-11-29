@@ -1,5 +1,6 @@
 package dev.whiteboard.app
 
+import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.OutlinedTextField
@@ -8,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,6 +23,7 @@ import dev.whiteboard.core.model.ThemeMode
 import dev.whiteboard.ui.InputAlertDialog
 import dev.whiteboard.ui.InputDialog
 import dev.whiteboard.ui.WhiteboardTheme
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +41,8 @@ class InputDialogWindowTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         var visible by mutableStateOf(false)
         var replaced by mutableStateOf(false)
+        val dialogView = AtomicReference<View>()
+        var stage = "owner-input"
         compose.setContent {
             WhiteboardTheme(ThemeMode.LIGHT) {
                 var owner by remember { mutableStateOf("Owner") }
@@ -50,6 +55,8 @@ class InputDialogWindowTest {
                     val currentAlert = alert xor replaced
                     val title = if (currentAlert) "Alert input window" else "Plain input window"
                     val input: @Composable () -> Unit = {
+                        val view = LocalView.current
+                        SideEffect { dialogView.set(view) }
                         OutlinedTextField(child, { child = it }, modifier = Modifier.testTag("dialog-input"))
                     }
                     val confirm: @Composable (() -> Unit) -> Unit = { close ->
@@ -90,22 +97,30 @@ class InputDialogWindowTest {
         try {
             compose.onNodeWithTag("owner-input").performClick()
             awaitKeyboardShown(device)
+            stage = "initial-dialog-window"
             compose.onNodeWithText("Open dialog").performClick()
+            var currentDialog = awaitDialogWindow(dialogView)
             compose.onNodeWithTag("dialog-input").performClick().performTextInput("Child")
             compose.onNodeWithTag("dialog-input").assertIsFocused()
+            awaitKeyboardShown(device)
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             check(!activateConnectedUiControl(instrumentation.uiAutomation, "dev.whiteboard.other", "Replace dialog")) {
                 "A different package must not receive a dialog action"
             }
             compose.waitForIdle()
             repeat(4) {
+                stage = "replacement-${it + 1}-window"
                 clickConnectedUiControl(instrumentation.uiAutomation, instrumentation.targetContext.packageName, "Replace dialog")
                 // UiAutomator does not advance the Compose rule's controlled clock.
                 compose.waitForIdle()
                 val title = if (alert xor (it % 2 == 0)) "Alert input window" else "Plain input window"
                 check(device.wait(Until.hasObject(By.text(title)), 10_000)) { "Replacement window did not open" }
-                checkNotNull(device.wait(Until.findObject(By.text("Child").clazz("android.widget.EditText")), 10_000)).click()
-                compose.waitForIdle()
+                currentDialog = awaitDialogWindow(dialogView, currentDialog)
+                stage = "replacement-${it + 1}-input"
+                // Resolve the field in the new Compose root; an outgoing window can
+                // still expose the same Child label to a global UiAutomator lookup.
+                compose.onNodeWithTag("dialog-input").assertIsDisplayed().performClick()
+                stage = "replacement-${it + 1}-ime"
                 awaitKeyboardShown(device)
                 compose.onNodeWithTag("dialog-input").assertIsFocused().assertTextContains("Child")
             }
@@ -114,16 +129,29 @@ class InputDialogWindowTest {
             // Legacy View focus restoration can legitimately retain this field's focus;
             // visibility and explicit reactivation are the cross-version input contract.
             compose.onNodeWithTag("owner-input").assertTextContains("Owner")
+            stage = "owner-hidden"
             awaitTestKeyboardHidden(device)
+            stage = "owner-resume"
             compose.onNodeWithTag("owner-input").performClick()
             awaitKeyboardShown(device)
             compose.onNodeWithTag("owner-input").performTextInputSelection(TextRange("Owner".length))
             compose.onNodeWithTag("owner-input").performTextInput(" resumed")
             compose.onNodeWithTag("owner-input").assertTextContains("Owner resumed")
         } catch (error: Throwable) {
+            error.addSuppressed(IllegalStateException("Input window stage: $stage"))
             CaptureUiFailure().snapshot("input-window-${if (alert) "alert" else "plain"}", includeWindowState = true)
             throw error
         }
+    }
+
+    private fun awaitDialogWindow(view: AtomicReference<View>, previous: View? = null): View {
+        compose.waitUntil("The replacement must own an attached, focused window", timeoutMillis = 10_000) {
+            compose.runOnIdle {
+                val current = view.get()
+                current != null && current !== previous && current.isAttachedToWindow && current.hasWindowFocus()
+            }
+        }
+        return checkNotNull(view.get())
     }
 
     private fun awaitKeyboardShown(device: UiDevice) {
