@@ -4,7 +4,7 @@ Presek dopunjen 15. novembra 2026. Merodavan status svih devet celina je u [RELE
 
 ## Pristupačnost i vizuelni pregled — celina 5
 
-Radni [0.8.1/code 18](DIALOG-SYSTEM-BARS.md), source 4e9f78f / [CI 46290177348](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46290177348), dodaje kontrolu sinhronizacije tablet testova. Prethodni ffc01f3 ima pet uspešnih poslova, dva tablet neuspeha i sada kompletne izvorno vezane window/adaptive izveštaje. Nova lokalna kompilacija/stil/arhitektura prolaze; uređajski rezultat se još ne proglašava popravljenim. Sledi puna nova 519/144/13 + dve dijagnostike matrica, zatim dodatne vizuelne/TalkBack/16 KB provere i pakovanje. Postojeći 0.8.0 paketi ostaju poslednja kvalifikovana distribucija.
+Radni [0.8.1/code 18](DIALOG-SYSTEM-BARS.md), source 499ccca / [CI 46297278405](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46297278405), ispravlja blokiranje sibling dijaloga u prvoj owner-preparation implementaciji. 88709a6 ima četiri neuspešna native profila, samo verify prolaz i API 36 Maven HTTP429 pre testova; njegovo ponavljanje nije traženo. Nova lokalna kompilacija/stil/arhitektura prolaze 116 koraka / 39 s, a uređajski rezultati su još otvoreni. Posle pune nove 519/144/13 + dve dijagnostike matrice slede nove vizuelne/TalkBack/16 KB provere i pakovanje. 0.8.0 ostaje poslednja kvalifikovana distribucija.
 
 Dopuna 13. novembra: [pravi TalkBack servis prolazi oba integraciona slučaja](ADDITIONAL-QUALIFICATION.md), uz vraćena početna podešavanja. Govor nije poslušan. Dodatna puna Google Play grupa ima 139/140 app: ponovni pronalazak kartice table posle long-press/duplicate/Undo/Redo/save toka zahteva ciljanu dijagnozu; ne zatvarati kao prolaz samo na osnovu uspešne standardne matrice.
 
