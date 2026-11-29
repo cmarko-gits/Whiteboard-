@@ -100,6 +100,7 @@ class InputDialogWindowTest {
             stage = "initial-dialog-window"
             compose.onNodeWithText("Open dialog").performClick()
             var currentDialog = awaitDialogWindow(dialogView)
+            compose.onNodeWithTag("owner-input").assertIsNotFocused()
             compose.onNodeWithTag("dialog-input").performClick().performTextInput("Child")
             compose.onNodeWithTag("dialog-input").assertIsFocused()
             awaitKeyboardShown(device)
@@ -113,9 +114,10 @@ class InputDialogWindowTest {
                 clickConnectedUiControl(instrumentation.uiAutomation, instrumentation.targetContext.packageName, "Replace dialog")
                 // UiAutomator does not advance the Compose rule's controlled clock.
                 compose.waitForIdle()
+                currentDialog = awaitDialogWindow(dialogView, currentDialog)
                 val title = if (alert xor (it % 2 == 0)) "Alert input window" else "Plain input window"
                 check(device.wait(Until.hasObject(By.text(title)), 10_000)) { "Replacement window did not open" }
-                currentDialog = awaitDialogWindow(dialogView, currentDialog)
+                compose.onNodeWithTag("owner-input").assertIsNotFocused()
                 stage = "replacement-${it + 1}-input"
                 // Resolve the field in the new Compose root; an outgoing window can
                 // still expose the same Child label to a global UiAutomator lookup.

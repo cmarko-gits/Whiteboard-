@@ -20,7 +20,7 @@ private class DialogInputCloser {
     var close: () -> Unit = {}
 }
 
-/** Own the window-focus and IME-control handoffs until cleanup or owner detachment. */
+/** Release the focused owner before opening a modal, then own its eventual IME return. */
 @Suppress("DEPRECATION") // The owner can be another Dialog; its View identifies the correct controller.
 private class OwnerInputReturn(private val view: View, private val closeInput: () -> Unit, private val hideReturnedInput: () -> Unit) :
     ViewTreeObserver.OnWindowFocusChangeListener,
@@ -28,9 +28,20 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
     WindowInsetsControllerCompat.OnControllableInsetsChangedListener {
     private var observer: ViewTreeObserver? = null
     private var controller: WindowInsetsControllerCompat? = null
+    var ready by mutableStateOf(false)
+        private set
+    private var preparing = false
+    private var inputReleased = false
     private var closeRequested = false
     private var returned = false
     private var controlReceived = false
+    private val preparedFrame = Runnable {
+        if (preparing && view.isAttachedToWindow && view.hasWindowFocus()) {
+            preparing = false
+            detach()
+            ready = true
+        }
+    }
     private val finish = Runnable {
         if (!view.isAttachedToWindow || !view.hasWindowFocus() || view.rootView.findFocus()?.onCheckIsTextEditor() == true) {
             detach()
@@ -48,20 +59,63 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
         }
     }
 
+    fun prepare() {
+        preparing = true
+        observe()
+        prepareWhenFocused()
+    }
+
+    private fun prepareWhenFocused() {
+        if (!preparing || !view.isAttachedToWindow || !view.hasWindowFocus()) return
+        if (!inputReleased) {
+            inputReleased = true
+            closeInput()
+        }
+        // Compose processes legacy input commands on the platform frame callback.
+        // Keep the owner focused until those commands precede the new window.
+        view.removeCallbacks(preparedFrame)
+        view.postOnAnimation(preparedFrame)
+    }
+
+    fun cancelPreparation() {
+        if (!preparing) return
+        preparing = false
+        detach()
+    }
+
     fun close() {
-        // The same window closes input before its action and again during disposal.
-        // Releasing the owner twice can replace a successor dialog's input session.
+        // Actions and disposal both request return cleanup. Subscribe once so a
+        // successor's focus transition cannot schedule duplicate hides.
         if (closeRequested) return
         closeRequested = true
-        closeInput()
+        // Preparation already cleared the owner while it owned window focus.
+        // A background StopInput can restart that old editor after its successor.
         if (!view.isAttachedToWindow || view.hasWindowFocus()) return
         returned = false
         controlReceived = false
+        observe()
+    }
+
+    private fun observe() {
+        observer?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(this)
+        // A floating observer can migrate its listeners when the View attaches.
+        view.viewTreeObserver.removeOnWindowFocusChangeListener(this)
         observer = view.viewTreeObserver.also { it.addOnWindowFocusChangeListener(this) }
+        view.removeOnAttachStateChangeListener(this)
         view.addOnAttachStateChangeListener(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (preparing) {
+            if (hasFocus) {
+                prepareWhenFocused()
+            } else {
+                inputReleased = false
+                view.removeCallbacks(preparedFrame)
+            }
+            return
+        }
+        if (!closeRequested) return
         if (!hasFocus) {
             if (returned) detach()
             return
@@ -94,21 +148,38 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
         clearController()
         view.removeOnAttachStateChangeListener(this)
         view.removeCallbacks(finish)
+        view.removeCallbacks(preparedFrame)
     }
 
-    override fun onViewAttachedToWindow(view: View) = Unit
+    override fun onViewAttachedToWindow(view: View) {
+        if (preparing) {
+            observe()
+            prepareWhenFocused()
+        }
+    }
     override fun onViewDetachedFromWindow(view: View) {
-        detach()
+        if (preparing) {
+            observer?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(this)
+            observer = null
+            inputReleased = false
+            view.removeCallbacks(preparedFrame)
+        } else {
+            detach()
+        }
     }
 }
 
 @Composable
-private fun rememberOwnerInputCloser(): () -> Unit {
+private fun rememberOwnerInputCloser(): OwnerInputReturn {
     val view = LocalView.current
     val currentClose by rememberUpdatedState(rememberInputCloser())
     val keyboard = remember(view) { SoftwareKeyboardControllerCompat(view) }
     val relay = remember(view, keyboard) { OwnerInputReturn(view, { currentClose() }, keyboard::hide) }
-    return remember(relay) { { relay.close() } }
+    DisposableEffect(relay) {
+        relay.prepare()
+        onDispose { relay.cancelPreparation() }
+    }
+    return relay
 }
 
 /** Call from the window that owns the input, including an AlertDialog content/button slot. */
@@ -129,7 +200,7 @@ fun rememberInputCloser(): () -> Unit {
     }
 }
 
-/** Clear both windows' requested IME state before focus returns to the owner. */
+/** Close this dialog's input; its prepared owner handles the eventual focus return. */
 @Composable
 private fun rememberDialogInputCloser(ownerClose: () -> Unit): () -> Unit {
     val dialogClose = rememberInputCloser()
@@ -145,7 +216,9 @@ private fun rememberDialogInputCloser(ownerClose: () -> Unit): () -> Unit {
 @Composable
 fun InputDialog(dismiss: () -> Unit, content: @Composable (closeKeyboard: () -> Unit) -> Unit) {
     val input = remember { DialogInputCloser() }
-    val ownerClose = rememberOwnerInputCloser()
+    val owner = rememberOwnerInputCloser()
+    if (!owner.ready) return
+    val ownerClose = remember(owner) { owner::close }
     Dialog(
         onDismissRequest = {
             input.close()
@@ -178,7 +251,9 @@ fun InputAlertDialog(
     properties: DialogProperties = DialogProperties()
 ) {
     val input = remember { DialogInputCloser() }
-    val ownerClose = rememberOwnerInputCloser()
+    val owner = rememberOwnerInputCloser()
+    if (!owner.ready) return
+    val ownerClose = remember(owner) { owner::close }
     AlertDialog(
         onDismissRequest = {
             input.close()

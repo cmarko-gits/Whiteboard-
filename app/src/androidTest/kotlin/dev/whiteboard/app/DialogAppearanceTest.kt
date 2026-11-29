@@ -77,6 +77,9 @@ class DialogAppearanceTest {
                 }
             }
         }
+        compose.waitUntil("The prepared dialog must attach and receive window focus", timeoutMillis = 10_000) {
+            compose.runOnIdle { dialogView?.let { it.isAttachedToWindow && it.hasWindowFocus() } == true }
+        }
         val changes = listOf(
             ThemeMode.LIGHT to 1f,
             ThemeMode.DARK to 1f,
