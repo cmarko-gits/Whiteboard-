@@ -26,6 +26,7 @@ class ColorPickerComposeTest {
                 CustomColorDialog(0xFF123456.toInt(), emptyList(), {}, {}, { submitted = true })
             }
         }
+        awaitColorInput()
         compose.onNode(hasSetTextAction()).performTextReplacement("12AB34")
         compose.onNode(hasSetTextAction()).performImeAction()
         compose.onNode(hasSetTextAction()).assertIsNotFocused().assertTextContains("12AB34")
@@ -40,6 +41,7 @@ class ColorPickerComposeTest {
                 CustomColorDialog(0xFF123456.toInt(), emptyList(), {}, {}, { submitted = true })
             }
         }
+        awaitColorInput()
         compose.onNode(hasSetTextAction()).performTextReplacement("invalid")
         compose.onNode(hasSetTextAction()).performImeAction()
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
@@ -52,6 +54,7 @@ class ColorPickerComposeTest {
         val original = 0xFF808080.toInt()
         var chosen: Int? = null
         compose.setContent { WhiteboardTheme(ThemeMode.LIGHT) { CustomColorDialog(original, emptyList(), {}, {}, { chosen = it }) } }
+        awaitColorInput()
         val actions = compose.onNodeWithContentDescription(
             "Saturation and brightness"
         ).fetchSemanticsNode().config[SemanticsActions.CustomActions]
@@ -83,6 +86,7 @@ class ColorPickerComposeTest {
                 CustomColorDialog(0xFF123456.toInt(), emptyList(), {}, {}, { selected = it })
             }
         }
+        awaitColorInput()
         compose.onNode(hasSetTextAction()).performTextReplacement("GGGGGG")
         compose.onNodeWithText("Apply").assertIsNotEnabled()
         compose.onNodeWithText("Enter 6 hexadecimal digits, for example 12AB34.").assertExists()
@@ -98,6 +102,7 @@ class ColorPickerComposeTest {
                 CustomColorDialog(0xFF123456.toInt(), palette, { palette = it }, { dismissed = true }, { submitted = true })
             }
         }
+        awaitColorInput()
         compose.onNodeWithText("Save color").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Remove saved color").assertExists()
         compose.onNodeWithText("Cancel").performClick()
@@ -116,6 +121,7 @@ class ColorPickerComposeTest {
                 CustomColorDialog(0xFF123456.toInt(), palette, { palette = it }, {}, { selected = it })
             }
         }
+        awaitColorInput()
         compose.onNode(hasSetTextAction()).performTextReplacement("12ab34")
         compose.onNodeWithText("Save color").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Remove saved color").assertExists()
@@ -123,6 +129,13 @@ class ColorPickerComposeTest {
         compose.runOnIdle {
             assertEquals(0xFF12AB34.toInt(), selected)
             assertEquals(listOf(0xFF12AB34.toInt()), palette)
+        }
+    }
+
+    private fun awaitColorInput() {
+        // Owner input preparation finishes on a native frame outside the Compose clock.
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1
         }
     }
 }

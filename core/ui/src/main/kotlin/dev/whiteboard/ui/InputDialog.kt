@@ -36,11 +36,7 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
     private var returned = false
     private var controlReceived = false
     private val preparedFrame = Runnable {
-        if (preparing && view.isAttachedToWindow && view.hasWindowFocus()) {
-            preparing = false
-            detach()
-            ready = true
-        }
+        if (preparing && view.isAttachedToWindow) completePreparation()
     }
     private val finish = Runnable {
         if (!view.isAttachedToWindow || !view.hasWindowFocus() || view.rootView.findFocus()?.onCheckIsTextEditor() == true) {
@@ -62,19 +58,31 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
     fun prepare() {
         preparing = true
         observe()
-        prepareWhenFocused()
+        prepareAttachedOwner()
     }
 
-    private fun prepareWhenFocused() {
-        if (!preparing || !view.isAttachedToWindow || !view.hasWindowFocus()) return
-        if (!inputReleased) {
-            inputReleased = true
-            closeInput()
+    private fun completePreparation() {
+        preparing = false
+        detach()
+        ready = true
+    }
+
+    private fun prepareAttachedOwner() {
+        if (!preparing || !view.isAttachedToWindow || inputReleased) return
+        if (!view.hasWindowFocus()) {
+            // A sibling modal can own input while its composition owner is the Activity.
+            // Leave that background owner's session alone; waiting for it would block
+            // the new dialog until the sibling closes.
+            completePreparation()
+            return
         }
-        // Compose processes legacy input commands on the platform frame callback.
-        // Keep the owner focused until those commands precede the new window.
-        view.removeCallbacks(preparedFrame)
-        view.postOnAnimation(preparedFrame)
+        inputReleased = true
+        closeInput()
+        if (preparing && view.isAttachedToWindow) {
+            // Compose processes legacy input commands on the platform frame callback.
+            // Complete that frame even if another window takes focus in the meantime.
+            view.postOnAnimation(preparedFrame)
+        }
     }
 
     fun cancelPreparation() {
@@ -88,7 +96,7 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
         // successor's focus transition cannot schedule duplicate hides.
         if (closeRequested) return
         closeRequested = true
-        // Preparation already cleared the owner while it owned window focus.
+        // Preparation cleared input only if the owner held window focus.
         // A background StopInput can restart that old editor after its successor.
         if (!view.isAttachedToWindow || view.hasWindowFocus()) return
         returned = false
@@ -107,12 +115,7 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (preparing) {
-            if (hasFocus) {
-                prepareWhenFocused()
-            } else {
-                inputReleased = false
-                view.removeCallbacks(preparedFrame)
-            }
+            prepareAttachedOwner()
             return
         }
         if (!closeRequested) return
@@ -154,7 +157,7 @@ private class OwnerInputReturn(private val view: View, private val closeInput: (
     override fun onViewAttachedToWindow(view: View) {
         if (preparing) {
             observe()
-            prepareWhenFocused()
+            prepareAttachedOwner()
         }
     }
     override fun onViewDetachedFromWindow(view: View) {

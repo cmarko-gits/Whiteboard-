@@ -41,10 +41,13 @@ class InputDialogWindowTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         var visible by mutableStateOf(false)
         var replaced by mutableStateOf(false)
+        val ownerView = AtomicReference<View>()
         val dialogView = AtomicReference<View>()
         var stage = "owner-input"
         compose.setContent {
             WhiteboardTheme(ThemeMode.LIGHT) {
+                val view = LocalView.current
+                SideEffect { ownerView.set(view) }
                 var owner by remember { mutableStateOf("Owner") }
                 var child by remember { mutableStateOf("") }
                 Column {
@@ -100,7 +103,7 @@ class InputDialogWindowTest {
             stage = "initial-dialog-window"
             compose.onNodeWithText("Open dialog").performClick()
             var currentDialog = awaitDialogWindow(dialogView)
-            compose.onNodeWithTag("owner-input").assertIsNotFocused()
+            assertOwnerWindowInactive(ownerView)
             compose.onNodeWithTag("dialog-input").performClick().performTextInput("Child")
             compose.onNodeWithTag("dialog-input").assertIsFocused()
             awaitKeyboardShown(device)
@@ -117,7 +120,7 @@ class InputDialogWindowTest {
                 currentDialog = awaitDialogWindow(dialogView, currentDialog)
                 val title = if (alert xor (it % 2 == 0)) "Alert input window" else "Plain input window"
                 check(device.wait(Until.hasObject(By.text(title)), 10_000)) { "Replacement window did not open" }
-                compose.onNodeWithTag("owner-input").assertIsNotFocused()
+                assertOwnerWindowInactive(ownerView)
                 stage = "replacement-${it + 1}-input"
                 // Resolve the field in the new Compose root; an outgoing window can
                 // still expose the same Child label to a global UiAutomator lookup.
@@ -154,6 +157,15 @@ class InputDialogWindowTest {
             }
         }
         return checkNotNull(view.get())
+    }
+
+    private fun assertOwnerWindowInactive(view: AtomicReference<View>) {
+        compose.runOnIdle {
+            // Legacy Compose/View focus can remain locally focused in a background window.
+            // Input ownership requires the Activity window to yield to the new dialog.
+            val owner = checkNotNull(view.get())
+            check(owner.isAttachedToWindow && !owner.hasWindowFocus()) { "The owner window must yield input to the dialog" }
+        }
     }
 
     private fun awaitKeyboardShown(device: UiDevice) {
