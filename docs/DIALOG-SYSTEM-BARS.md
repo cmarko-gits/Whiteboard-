@@ -1,5 +1,9 @@
 # Prikaz dijaloga — kandidat 0.8.1
 
+Aktuelno — 30. novembar 2026: radni source b34fc7da2bf6c484aab5cb6d0b3182d7873b6820 / [CI 46336107291](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46336107291), verzija 0.8.1/code 18. Prethodni 19f8216 završio je 4/6 poslova: svih pet profila prolazi 144/144 app + 13/13 data; API 36 dodatno prolazi R8/upgrade/window/adaptive, ali izrada dijagnostičkog APK-a pada pre dva dijagnostička slučaja, bez zapisanog unutrašnjeg uzroka. Verify prolazi 519 JVM i OSV 155 bez nalaza, pa pada zbog 23 nedostajuća license metapodatka; tačan HTTP uzrok nije zabeležen. Svih šest prvobitnih artefakata ostaje digest-provereno u artifacts/release-rc-19f8216-evidence.json. Nije tražen retry.
+
+Nova CI ispravka čuva samo potpuno preuzet i bezbedno parsiran Maven XML, ograničava pokušaje za privremene mrežne greške i beleži HTTP status/uzrok; nepotpuni/HTML/DTD fajlovi ne ulaze u cache, a nerešena licenca i dalje obara notice gate. Osam offline scenarija i puna lokalna kontrola 155 licenci/notices prolaze. Lokalni dijagnostički build takođe prolazi (184 koraka / 210 s); time nije utvrđen uzrok prethodnog CI pada. Novi CI zadržava stacktrace i sve postojeće asercije, 519/144/13 inventar i dve odvojene dijagnostike. Ostaju 3 softverske celine: glavna matrica, pet dodatnih source-bound profila, završni APK/AAB pregled i pakovanje. Poslednja kvalifikovana distribucija ostaje 0.8.0/source 36cd15a. Stariji opisi ispod su istorija svojih revizija; fizički telefon je odložen po izboru korisnika, a govorni TalkBack i nezavisna kopija ključa nisu potvrđeni.
+
 Radni kandidat je **0.8.1/code 18**; dokument 6/delta 2/Room 4 i offline opseg ostaju isti. Poslednji kompletno kvalifikovani i sačuvani paket i dalje je [0.8.0/source 36cd15a](LOCAL-0.8.0-CANDIDATE.md). Njegovi stari APK/AAB fajlovi nisu prepisani niti proglašeni paketima ove izmene.
 
 ## Konkretan nalaz
