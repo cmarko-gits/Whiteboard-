@@ -51,6 +51,7 @@ jobs:
         shell: bash
         run: |
           bash -n ../tools/Run-AdditionalQualification.sh
+          bash ../tools/Test-CiOfflineNetwork.sh
           (cd .. && bash ./tools/Test-CiStartup.sh)
           result=0
           GITHUB_ACTIONS=false bash ../tools/Run-AdditionalQualification.sh runtime-16k || result=$?

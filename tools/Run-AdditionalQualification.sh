@@ -116,19 +116,26 @@ if [[ "$profile" == input-16k || "$profile" == runtime-16k || "$profile" == runt
   adb shell cmd connectivity airplane-mode enable
   adb shell svc wifi disable
   adb shell svc data disable
+  # The emulated modem can retain an active network despite Settings values.
+  # Unregister it through the emulator console and verify actual OS connectivity.
+  adb emu gsm data unregistered
+  adb emu gsm voice unregistered
+  capture_offline_state() {
+    printf 'scope=offline-%s-fixture\nairplaneMode=%s\nwifi=%s\nmobileData=%s\n' "$profile" \
+      "$(adb shell settings get global airplane_mode_on | tr -d '\r')" \
+      "$(adb shell settings get global wifi_on | tr -d '\r')" \
+      "$(adb shell settings get global mobile_data | tr -d '\r')"
+    adb shell cmd wifi status | tr -d '\r'
+    adb emu gsm status | tr -d '\r'
+    adb shell dumpsys connectivity | tr -d '\r'
+  }
   network_deadline=$((SECONDS + 15))
   while true; do
-    airplane=$(adb shell settings get global airplane_mode_on | tr -d '\r')
-    wifi=$(adb shell settings get global wifi_on | tr -d '\r')
-    mobile=$(adb shell settings get global mobile_data | tr -d '\r')
-    if [[ "$airplane" == 1 && "$wifi" == 0 && "$mobile" == 0 ]]; then break; fi
+    capture_offline_state > "$output/network-before.txt"
+    if awk -f ../tools/Check-CiOfflineNetwork.awk "$output/network-before.txt"; then break; fi
     if ((SECONDS >= network_deadline)); then echo 'Offline fixture network state did not settle.' >&2; exit 1; fi
     sleep 1
   done
-  {
-    printf 'scope=offline-%s-fixture\nairplaneMode=%s\nwifi=%s\nmobileData=%s\n' "$profile" "$airplane" "$wifi" "$mobile"
-    adb shell dumpsys connectivity
-  } > "$output/network-environment.txt"
 fi
 adb shell settings put system screen_off_timeout 2147483647
 adb shell wm dismiss-keyguard
@@ -233,6 +240,10 @@ else
   if [[ "$profile" != input-16k ]]; then
     pwsh -NoProfile -File ../tools/Test-ThemeAppearance.ps1 -AdbPath "$(command -v adb)" 2>&1 | tee "$output/theme-appearance.log"
   fi
+fi
+if [[ "$profile" == input-16k || "$profile" == runtime-16k || "$profile" == runtime-16k-standard ]]; then
+  capture_offline_state > "$output/network-after.txt"
+  awk -f ../tools/Check-CiOfflineNetwork.awk "$output/network-after.txt"
 fi
 assert_extra_health extra-release
 if ((talkback_result != 0)); then echo 'Real TalkBack integration failed; retained separate native and R8 evidence is not a whole-job pass.' >&2; exit "$talkback_result"; fi
