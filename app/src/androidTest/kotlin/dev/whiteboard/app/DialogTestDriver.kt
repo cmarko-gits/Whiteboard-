@@ -115,8 +115,8 @@ private fun reachDialogText(device: UiDevice, label: String, activate: Boolean, 
 internal fun clickTestDialogText(device: UiDevice, label: String) = reachDialogText(device, label, true, false)
 
 /** A list label must not activate an EditText containing the same search query. */
-internal fun clickTestDialogTextLabel(device: UiDevice, label: String) =
-    reachDialogText(device, label, true, false, textClassName = "android.widget.TextView")
+internal fun clickTestDialogTextLabel(device: UiDevice, label: String, towardTop: Boolean = false) =
+    reachDialogText(device, label, true, towardTop, textClassName = "android.widget.TextView")
 
 /** Activate the connected semantic owner while IME/layout changes invalidate screen coordinates. */
 internal fun clickTestDialogDescription(label: String) {

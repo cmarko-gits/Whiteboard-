@@ -131,7 +131,8 @@ class MindMapEditorFlowTest {
         device.waitForIdle()
         mapActions()
         click("Change parent")
-        clickTestDialogTextLabel(device, "People")
+        testDialogField(device, "Find a node")
+        clickTestDialogTextLabel(device, "People", towardTop = true)
         val reparented = save(board) { it.mindMaps.single().node(sibling.id).parentId == people.id }
         val managed = reparented.elements.first { it.id == reparented.mindMaps.single().node(sibling.id).connectionId } as Connector
         assertEquals(people.id, (managed.start as ConnectorEnd.Bound).targetId)
@@ -142,7 +143,10 @@ class MindMapEditorFlowTest {
         save(board) { it.mindMaps.single().node(sibling.id).parentId == people.id }
         mapActions()
         click("Mind maps")
-        clickTestDialogTextLabel(device, "People")
+        testDialogField(device, "Find a node")
+        // The newly reparented sibling is below People; the retained viewport can
+        // start on that sibling, so reach its parent toward the top of the list.
+        clickTestDialogTextLabel(device, "People", towardTop = true)
         click("Collapse branch")
         val hidden = save(board) { it.mindMaps.single().node(people.id).collapsed }
         assertFalse(hidden.mindMapIndex!!.isVisible(sibling.id))
