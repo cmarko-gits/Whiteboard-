@@ -11,7 +11,7 @@ mkdir -p "$output"
 bash ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
   -Pwhiteboard.qualificationTests=true -Pwhiteboard.leakDetection=true \
   -Pkotlin.compiler.execution.strategy=in-process --max-workers=1 --no-parallel \
-  '-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8' --console=plain
+  '-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8' --console=plain --stacktrace
 bash ./gradlew --stop
 diagnostic_exit=0
 pwsh -NoProfile -File ./tools/Test-Android.ps1 -AdbPath "$(command -v adb)" \
