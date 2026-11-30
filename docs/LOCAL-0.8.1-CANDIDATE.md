@@ -24,10 +24,10 @@ Tooling **ac888a0ed94695f0d2bbacbcd589fa7ce181dab9** koristi zamrznut b34fc7d ch
 | Profil | CI | Status |
 |---|---|---|
 | Teme/fontovi, API 36 / 16 KB, 32 originalne slike | [46339238118](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339238118) | Prolazi; svih 32 originala pregledano, podešavanja vraćena |
-| R8 HEX/landscape/IME, nova 36.1 / 16 KB slika | [46340794012](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340794012) | Pokrenut; prethodni funkcionalni prolaz imao kasniji Smartspace fatal |
+| R8 HEX/landscape/IME, 36.1 / 16 KB, offline | [46343405045](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46343405045) | Pokrenut; sve stvarne IME/HEX/save/reopen provere ostaju |
 | Punih 144/13 bez dijagnostičkih dodataka, nova 36.1 / 16 KB slika | [46340769347](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340769347) | Pokrenut; prethodna API 35 slika pala pre testova |
-| Punih 144/13 sa dijagnostičkim dodacima, nova 36.1 / 16 KB slika | [46340783900](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340783900) | Pokrenut; prethodna API 35 slika pala pre testova |
-| Punih 144/13 i pravi TalkBack servis, API 36 Google Play | [46339278730](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339278730) | Pokrenut; govor nije poslušan |
+| Punih 144/13 sa dijagnostičkim dodacima, 36.1 / 16 KB, offline | [46343413162](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46343413162) | Pokrenut; prethodni native 144/13 prolaz imao GMS startup ANR |
+| Punih 144/13 i pravi TalkBack servis, API 36 Google Play | [46339278730](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339278730) | Prolazi ceo posao, oba servisna slučaja, R8 i capture; podešavanja vraćena; govor nije poslušan |
 
 Prethodni otvoreni SQLite/JIT SIGSEGV, Google Play full-suite reopen i tamni status-bar nalazi ostaju u [ADDITIONAL-QUALIFICATION.md](ADDITIONAL-QUALIFICATION.md). Samo stvarni rezultati iste nove revizije mogu zatvoriti odgovarajući softverski nalaz.
 
@@ -38,6 +38,10 @@ Prvi input [46339247498](https://github.com/cmarko-gits/Whiteboard-/actions/runs
 Originalni API 35 [standardni 46339260251](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339260251) i [dijagnostički 46339269177](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339269177) nisu pokrenuli native app/data testove. Prvi beleži `system_server` SIGSEGV tokom boot-a, drugi NexusLauncher SIGSEGV pri početnom preview checkpoint-u. Oba koriste sliku `15/AE3A.240806.043/12960925` i emulator 37.3.10. Njihovi artefakti **15341610868** / **15341990412** ostaju digest-provereni; to ne utvrđuje unutrašnji uzrok starijeg SQLite/JIT pada aplikacije.
 
 Tooling **073d5d4f30bc3616d322f0b8e7c6cce9c6255417** zato koristi noviju sliku `android-36.1` za dva puna 16 KB profila i input profil. Dostupnost revision 4 u channel-0 potvrđena je iz zvaničnih [Google APIs metapodataka](https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml) i [Google Play metapodataka](https://dl.google.com/android/repository/sys-img/google_apis_playstore/sys-img2-3.xml). To je promena testnog okruženja, uz isti b34fc7d source/APK i svih 144/13 slučajeva; svi health uslovi ostaju. Ne predstavlja API 35 prolaz ili dijagnozu prethodnih padova. Novi profil beleži requested image, instalirane package/source metapodatke, stvarni major API i PAGE_SIZE; lokalni SDK nije menjan.
+
+Prvi 36.1 input 46340794012 staje na stvarnom IME uslovu: LMKD u 02:30:27.621 UTC gasi aktivni `com.google.android.inputmethod.latin` (PID 5792, oom_score_adj 200), a dumpsys potvrđuje `mCurMethod=null` / `mInputShown=false`. Ima 4096 MiB guest RAM-a; to nije minimalni RAM zahtev aplikacije. Zaseban offline 46341533276 otvara tastaturu i stiže do landscape Apply; fizička akcija ne završava dijalog, a postojeća naknadna connected dijagnostika ga otvara uz tačan package/label ACK i JUnit prolaz. Originalni error ostaje failure; `color-apply-probe.json` beleži `canvas-opened-after-connected-accessibility-action`.
+
+Dijagnostički 36.1 46340783900 prolazi punih **144 app + 13 data** bez prethodnog SQLite/JIT pada, ali završni health otkriva raniji `com.google.android.gms.persistent` / `SIM_STATE_CHANGED` startup ANR. Ceo posao ostaje neuspešan. Novi tooling **9eb6e073f908a79c4b3046a6c13a964f9d37a2c8** zato proverava izričitu offline mrežnu konfiguraciju i koristi jednu connected Apply akciju u CI-ju, bez fizičkog fallback-a ili ponavljanja kroz diagnostic handler. Lokalni običan smoke ostaje na postojećem fizičkom putu ako opcija nije izabrana. Pet pogođenih host provera i shell syntax prolaze; to nije zamena za nova dva stvarna CI rezultata u tabeli.
 
 ## Pregled paketa i bezbednosti
 
