@@ -18,7 +18,7 @@ if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -s)" != Linux ]]; then
   echo 'Only the disposable Linux Actions device is supported; no local SDK/AVD changes were made.' >&2
   exit 2
 fi
-if [[ "$(git rev-parse HEAD)" != 36cd15a6415d66eff7be10c97802ddc61f522f59 ]]; then
+if [[ "$(git rev-parse HEAD)" != b34fc7da2bf6c484aab5cb6d0b3182d7873b6820 ]]; then
   echo 'Application checkout differs from the pinned qualified source.' >&2; exit 2
 fi
 : "${ANDROID_HOME:?}" "${RUNNER_TEMP:?}"
@@ -155,14 +155,14 @@ timeout 1800s adb shell am instrument -w -r \
   dev.whiteboard.app.debug.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee artifacts/additional-native-app-tests.txt
 pwsh -NoProfile -Command '
   $ErrorActionPreference="Stop"
-  foreach($suite in @{app=140;data=13}.GetEnumerator()) {
+  foreach($suite in @{app=144;data=13}.GetEnumerator()) {
     $text=Get-Content "artifacts/additional-native-$($suite.Key)-tests.txt" -Raw
     if($text -notmatch ("OK \("+$suite.Value+" tests\)") -or $text -match "FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED") { throw "Unexpected native inventory or failure" }
   }
 '
 assert_extra_health extra-native
 else
-  printf 'Full 140/13 not attempted: explicitly separate %s scope.\n' "$profile" > "$output/native-not-attempted.txt"
+  printf 'Full 144/13 not attempted: explicitly separate %s scope.\n' "$profile" > "$output/native-not-attempted.txt"
 fi
 talkback_result=0
 if [[ "$profile" == talkback-service ]]; then
@@ -178,7 +178,7 @@ fi
 if [[ "$profile" == talkback-service ]]; then
   assert_extra_health extra-service
   if ((talkback_result == 0)); then
-    printf 'PASS: two real TalkBack integration cases only; no full140/13, R8 journey or spoken-audio review.\n' > "$output/passed.txt"
+    printf 'PASS: two real TalkBack integration cases only; no full144/13, R8 journey or spoken-audio review.\n' > "$output/passed.txt"
   fi
   exit "$talkback_result"
 fi
