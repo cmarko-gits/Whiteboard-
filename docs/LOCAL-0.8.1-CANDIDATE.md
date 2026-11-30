@@ -23,13 +23,21 @@ Tooling **ac888a0ed94695f0d2bbacbcd589fa7ce181dab9** koristi zamrznut b34fc7d ch
 
 | Profil | CI | Status |
 |---|---|---|
-| Teme/fontovi, API 36 / 16 KB, 32 originalne slike | [46339238118](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339238118) | Pokrenut; potreban pregled svih 32 PNG-a |
-| R8 HEX/landscape/IME, API 36 / 16 KB | [46339247498](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339247498) | Pokrenut |
-| Punih 144/13 bez dijagnostičkih dodataka, API 35 / 16 KB | [46339260251](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339260251) | Pokrenut |
-| Punih 144/13 sa dijagnostičkim dodacima, API 35 / 16 KB | [46339269177](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339269177) | Pokrenut |
+| Teme/fontovi, API 36 / 16 KB, 32 originalne slike | [46339238118](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339238118) | Prolazi; svih 32 originala pregledano, podešavanja vraćena |
+| R8 HEX/landscape/IME, nova 36.1 / 16 KB slika | [46340794012](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340794012) | Pokrenut; prethodni funkcionalni prolaz imao kasniji Smartspace fatal |
+| Punih 144/13 bez dijagnostičkih dodataka, nova 36.1 / 16 KB slika | [46340769347](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340769347) | Pokrenut; prethodna API 35 slika pala pre testova |
+| Punih 144/13 sa dijagnostičkim dodacima, nova 36.1 / 16 KB slika | [46340783900](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340783900) | Pokrenut; prethodna API 35 slika pala pre testova |
 | Punih 144/13 i pravi TalkBack servis, API 36 Google Play | [46339278730](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339278730) | Pokrenut; govor nije poslušan |
 
 Prethodni otvoreni SQLite/JIT SIGSEGV, Google Play full-suite reopen i tamni status-bar nalazi ostaju u [ADDITIONAL-QUALIFICATION.md](ADDITIONAL-QUALIFICATION.md). Samo stvarni rezultati iste nove revizije mogu zatvoriti odgovarajući softverski nalaz.
+
+Prva nova tema kohorta ima artefakt **15341577164**, archive SHA-256 **C1561C1E2C089C4545744860CFF4B6D7A50FD3E18A4A59019B8BE6B2E8A8703E**. Sve 32 digest-proverene slike pregledane su kroz četiri označena kontakt lista; originali nisu izmenjeni. Tamni picker pri fontu 200% sada ima svetle statusne ikone, a HEX i Cancel/Apply ostaju vidljivi u svim picker snimcima. Font 200% koristi scroll viewport-e, prelom teksta i skraćene naslove. Dokaz: `artifacts/theme-review-b34fc7d-all32.json`. Pregled je ograničen na te EN scene i ne predstavlja merenje svih kontrasta ili govorni TalkBack.
+
+Prvi input [46339247498](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339247498) završio je ceo stvarni HEX/landscape/IME/recovery/save/reopen tok. Originalni keyboard PNG SHA-256 **6506FC4FDA5778BCEDC34754907FBC8CD4C51DFAD4FF888750BA489DB3FD6D97** prikazuje ceo `65B7F2`, dostupne akcije i otvoren Gboard. Ceo posao ipak ostaje neuspešan: završni health zapis sadrži `com.google.android.as` / `SmartspaceService` / `NoSuchElementException: Death link does not exist`. Greška nije obrisana ili izuzeta iz health uslova.
+
+Originalni API 35 [standardni 46339260251](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339260251) i [dijagnostički 46339269177](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339269177) nisu pokrenuli native app/data testove. Prvi beleži `system_server` SIGSEGV tokom boot-a, drugi NexusLauncher SIGSEGV pri početnom preview checkpoint-u. Oba koriste sliku `15/AE3A.240806.043/12960925` i emulator 37.3.10. Njihovi artefakti **15341610868** / **15341990412** ostaju digest-provereni; to ne utvrđuje unutrašnji uzrok starijeg SQLite/JIT pada aplikacije.
+
+Tooling **073d5d4f30bc3616d322f0b8e7c6cce9c6255417** zato koristi noviju sliku `android-36.1` za dva puna 16 KB profila i input profil. Dostupnost revision 4 u channel-0 potvrđena je iz zvaničnih [Google APIs metapodataka](https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml) i [Google Play metapodataka](https://dl.google.com/android/repository/sys-img/google_apis_playstore/sys-img2-3.xml). To je promena testnog okruženja, uz isti b34fc7d source/APK i svih 144/13 slučajeva; svi health uslovi ostaju. Ne predstavlja API 35 prolaz ili dijagnozu prethodnih padova. Novi profil beleži requested image, instalirane package/source metapodatke, stvarni major API i PAGE_SIZE; lokalni SDK nije menjan.
 
 ## Pregled paketa i bezbednosti
 
