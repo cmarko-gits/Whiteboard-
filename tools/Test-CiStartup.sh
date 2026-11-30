@@ -87,6 +87,16 @@ if [[ "$again" != "$play16k" ]]; then echo '16KB Play RAM control is not idempot
 status=0
 awk -v guest_ram=8192 -f tools/Configure-CiAvd.awk </dev/null >/dev/null 2>&1 || status=$?
 if ((status != 2)); then echo 'Unbounded guest RAM override was accepted.' >&2; exit 1; fi
+resource_control=$(printf 'hw.cpu.ncore=2\nhw.cpu.ncore=8\nhw.ramSize=3072\n' | awk -v guest_cores=4 -v guest_ram=4096 -f tools/Configure-CiAvd.awk)
+if [[ $(printf '%s\n' "$resource_control" | grep -c '^hw.cpu.ncore=4$') != 1 ]] ||
+    [[ $(printf '%s\n' "$resource_control" | grep -c '^hw.cpu.ncore=') != 1 ]]; then
+  echo 'Four-core control did not replace duplicate inherited CPU settings.' >&2; exit 1
+fi
+again=$(printf '%s\n' "$resource_control" | awk -v guest_cores=4 -v guest_ram=4096 -f tools/Configure-CiAvd.awk)
+if [[ "$again" != "$resource_control" ]]; then echo 'Resource control is not idempotent.' >&2; exit 1; fi
+status=0
+awk -v guest_cores=8 -f tools/Configure-CiAvd.awk </dev/null >/dev/null 2>&1 || status=$?
+if ((status != 2)); then echo 'Unbounded guest CPU override was accepted.' >&2; exit 1; fi
 echo 'PASS: launcher readiness, local SDK/AVD guard and bounded/idempotent CI device configuration.'
 
 check_health() {

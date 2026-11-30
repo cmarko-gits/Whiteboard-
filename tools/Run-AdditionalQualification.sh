@@ -79,7 +79,24 @@ guest_ram=3072
 # A separate 4GB control: the previous 3GB Play/16KB run retained actual LMKD
 # kills of the active Gboard. Those failures remain evidence, not passing retries.
 if [[ "$api" == 36 && "$tag" == google_apis_playstore_ps16k ]]; then guest_ram=4096; fi
-awk -v guest_ram="$guest_ram" -f ../tools/Configure-CiAvd.awk "$config" > "$config.tmp"
+guest_cores=2
+host_cores=$(getconf _NPROCESSORS_ONLN)
+host_memory_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+{
+  printf 'hostCpuCores=%s\nhostMemoryKb=%s\n' "$host_cores" "$host_memory_kb"
+  cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io
+} > "$output/host-profile.txt"
+if [[ "$profile" == input-16k || "$profile" == runtime-16k ]]; then
+  # Previous cold-boot GMS/Play receiver ANRs retained >90% guest CPU pressure.
+  # This is a bounded resource control, not an application minimum-RAM claim.
+  if [[ ! "$host_cores" =~ ^[0-9]+$ || ! "$host_memory_kb" =~ ^[0-9]+$ ]] ||
+      ((host_cores < 4 || host_memory_kb < 6291456)); then
+    echo 'Runner lacks resources for the explicit four-core/four-GB control.' >&2; exit 1
+  fi
+  guest_ram=4096
+  guest_cores=4
+fi
+awk -v guest_ram="$guest_ram" -v guest_cores="$guest_cores" -f ../tools/Configure-CiAvd.awk "$config" > "$config.tmp"
 mv "$config.tmp" "$config"
 cp "$config" "$output/avd-config.txt"
 bash ./gradlew --stop
@@ -103,6 +120,7 @@ if [[ "$profile" == *16k* && "$page_size" != 16384 ]]; then echo 'This device is
 {
   printf 'source=%s\ntooling=%s\nprofile=%s\napi=%s\npageSize=%s\nimage=%s\nimageApi=%s\n' "$(git rev-parse HEAD)" "$GITHUB_SHA" "$profile" "$observed_api" "$page_size" "$image" "$image_api"
   printf 'guestRamMiB=%s\n' "$guest_ram"
+  printf 'guestCpuCores=%s\n' "$guest_cores"
   adb shell grep '^MemTotal:' /proc/meminfo
   adb shell getprop ro.build.fingerprint
   adb shell getprop ro.product.model
