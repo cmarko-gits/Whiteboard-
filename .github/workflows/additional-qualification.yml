@@ -7,20 +7,7 @@ on:
         type: choice
         default: all
         options: [all, runtime-16k, runtime-16k-standard, talkback, release-16k, themes-16k, input-16k, talkback-service, library-reopen, library-prefix]
-  push:
-    paths:
-      - '.github/workflows/additional-qualification.yml'
-      - 'tools/Run-AdditionalQualification.sh'
-      - 'tools/Get-QualifiedPreview.ps1'
-      - 'tools/Test-RealTalkBack.ps1'
-      - 'tools/Test-ThemeAppearance.ps1'
-      - 'tools/Test-ThemeState.ps1'
-      - 'tools/Smoke-Test.ps1'
-      - 'tools/Test-ToolStripGesture.ps1'
-      - 'tools/Test-SmokeBoardInput.ps1'
-      - 'tools/Test-ColorApplyProbe.ps1'
-      - 'tools/Configure-CiAvd.awk'
-      - 'tools/Test-CiStartup.sh'
+# Dispatch explicitly after the full matrix passes and all source/binary pins are updated.
 permissions:
   contents: read
 concurrency:
