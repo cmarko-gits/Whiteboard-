@@ -3,8 +3,8 @@
 set -euo pipefail
 profile=${1:?Qualification profile is required}
 case "$profile" in
-  runtime-16k) api=35; tag=google_apis_ps16k ;;
-  runtime-16k-standard) api=35; tag=google_apis_ps16k ;;
+  runtime-16k) api=36; tag=google_apis_ps16k ;;
+  runtime-16k-standard) api=36; tag=google_apis_ps16k ;;
   release-16k) api=35; tag=google_apis_ps16k ;;
   themes-16k) api=36; tag=google_apis_playstore_ps16k ;;
   input-16k) api=36; tag=google_apis_playstore_ps16k ;;
@@ -14,6 +14,12 @@ case "$profile" in
   library-prefix) api=36; tag=google_apis_playstore ;;
   *) echo 'Unsupported additional qualification profile.' >&2; exit 2 ;;
 esac
+# The old API35/16KB image crashed system_server/launcher before app tests.
+# API36 Play/16KB input completed its journey but Smartspace then crashed.
+# Keep those failed cohorts; qualify the unchanged APK/suites on the newer
+# stable-channel 36.1 image. A new image is not proof of the old crash's cause.
+image_api=$api
+case "$profile" in runtime-16k|runtime-16k-standard|input-16k) image_api=36.1 ;; esac
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -s)" != Linux ]]; then
   echo 'Only the disposable Linux Actions device is supported; no local SDK/AVD changes were made.' >&2
   exit 2
@@ -61,10 +67,13 @@ cleanup() {
   exit "$result"
 }
 trap cleanup EXIT
-image="system-images;android-$api;$tag;x86_64"
+image="system-images;android-$image_api;$tag;x86_64"
 printf '%s\n' "$image" > "$output/requested-image.txt"
-timeout 600s sdkmanager --install emulator "$image" --channel=0 2>&1 | tee "$output/sdk-install.log"
-printf 'no\n' | avdmanager create avd --force --name whiteboard-extra --package "$image" --device pixel_2
+timeout 600s sdkmanager --install emulator "$image" --channel=0 --verbose 2>&1 | tee "$output/sdk-install.log"
+image_directory="$ANDROID_HOME/system-images/android-$image_api/$tag/x86_64"
+cp "$image_directory/source.properties" "$output/image-source.properties"
+cp "$image_directory/package.xml" "$output/image-package.xml"
+printf 'no\n' | avdmanager create avd --force --name whiteboard-extra --package "$image" --device pixel_2 2>&1 | tee "$output/avd-create.log"
 config="$ANDROID_AVD_HOME/whiteboard-extra.avd/config.ini"
 guest_ram=3072
 # A separate 4GB control: the previous 3GB Play/16KB run retained actual LMKD
@@ -92,7 +101,7 @@ page_size=$(adb shell getconf PAGE_SIZE | tr -d '\r')
 if [[ "$observed_api" != "$api" || ! "$page_size" =~ ^[0-9]+$ ]]; then echo 'Unexpected device API/page size.' >&2; exit 1; fi
 if [[ "$profile" == *16k* && "$page_size" != 16384 ]]; then echo 'This device is not actually running 16KB pages.' >&2; exit 1; fi
 {
-  printf 'source=%s\ntooling=%s\nprofile=%s\napi=%s\npageSize=%s\n' "$(git rev-parse HEAD)" "$GITHUB_SHA" "$profile" "$observed_api" "$page_size"
+  printf 'source=%s\ntooling=%s\nprofile=%s\napi=%s\npageSize=%s\nimage=%s\nimageApi=%s\n' "$(git rev-parse HEAD)" "$GITHUB_SHA" "$profile" "$observed_api" "$page_size" "$image" "$image_api"
   printf 'guestRamMiB=%s\n' "$guest_ram"
   adb shell grep '^MemTotal:' /proc/meminfo
   adb shell getprop ro.build.fingerprint
@@ -185,7 +194,7 @@ fi
 # Keep regular/service APK hashes above; the opt-in external R8 client is a different pair.
 bash ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pwhiteboard.releaseUiClient=true -Pwhiteboard.leakDetection=false \
   -Pkotlin.compiler.execution.strategy=in-process --max-workers=1 --no-parallel \
-  '-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8' --console=plain
+  '-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8' --console=plain --stacktrace
 bash ./gradlew --stop
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
