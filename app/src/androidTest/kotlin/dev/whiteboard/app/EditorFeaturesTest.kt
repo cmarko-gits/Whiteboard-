@@ -167,7 +167,7 @@ class EditorFeaturesTest {
             // The primary action must stay visible even when the folder list overflows.
             text("New folder").click()
             testDialogField(device, "Folder name").text = folder
-            text("Confirm").click()
+            clickTestDialogText(device, "Confirm")
             // The UI and fixture use separate Room instances without multi-instance invalidation.
             // Poll a fresh query; collecting this instance's Flow can retain its pre-insert snapshot.
             withTimeout(10_000) {
@@ -182,8 +182,8 @@ class EditorFeaturesTest {
             text(folder).click()
             control("New board").click()
             testDialogField(device, "Board name").text = name
-            text("Grid").click()
-            text("Confirm").click()
+            clickTestDialogText(device, "Grid")
+            clickTestDialogText(device, "Confirm")
             // Creation has already persisted this unchanged template. A redundant Save can
             // temporarily disable Back while its thumbnail is being written.
             text("Saved on this device")

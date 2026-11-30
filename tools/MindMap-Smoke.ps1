@@ -1,4 +1,4 @@
-# Loaded by Smoke-Test.ps1 after its installed-package persistence/connection checks.
+# Shared connected action and mind-map journey for installed-package smoke checks.
 function Tap-MindMapAction {
     [CmdletBinding(DefaultParameterSetName = 'Text')]
     param(

@@ -335,7 +335,9 @@ try {
         Find-Ui -Description 'Ellipse' | Out-Null
         Tap-Ui (Find-Ui -Description 'More actions')
         Tap-Ui (Find-Ui -Text 'Connect objects')
-        Tap-Ui (Find-Ui -Text 'Apply')
+        # Insets can move the dialog after a hierarchy dump; use its live semantic owner.
+        . (Join-Path $PSScriptRoot 'MindMap-Smoke.ps1')
+        Tap-MindMapAction 'Apply'
         Find-Ui -Description 'Connection arrow' | Out-Null
         # Dialog creation returns to Select; the first drag selects and moves the ellipse.
         $taskMovement = Move-ConnectionTarget
