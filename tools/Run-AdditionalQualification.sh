@@ -3,7 +3,7 @@
 set -euo pipefail
 profile=${1:?Qualification profile is required}
 case "$profile" in
-  runtime-16k) api=36; tag=google_apis_ps16k ;;
+  runtime-16k) api=36; tag=google_apis_playstore_ps16k ;;
   runtime-16k-standard) api=36; tag=google_apis_ps16k ;;
   release-16k) api=35; tag=google_apis_ps16k ;;
   themes-16k) api=36; tag=google_apis_playstore_ps16k ;;
@@ -18,6 +18,9 @@ esac
 # API36 Play/16KB input completed its journey but Smartspace then crashed.
 # Keep those failed cohorts; qualify the unchanged APK/suites on the newer
 # stable-channel 36.1 image. A new image is not proof of the old crash's cause.
+# The 36.1 userdebug diagnostic cohort passed144/13 but system traced aborted
+# at its32MiB watchdog. Keep that failure; use the user Play image without
+# changing application diagnostics, watchdog limits or any health assertion.
 image_api=$api
 case "$profile" in runtime-16k|runtime-16k-standard|input-16k) image_api=36.1 ;; esac
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -s)" != Linux ]]; then
