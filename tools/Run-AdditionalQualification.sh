@@ -107,10 +107,11 @@ if [[ "$profile" == *16k* && "$page_size" != 16384 ]]; then echo 'This device is
   adb shell getprop ro.build.fingerprint
   adb shell getprop ro.product.model
 } > "$output/device-profile.txt"
-if [[ "$profile" == input-16k ]]; then
+if [[ "$profile" == input-16k || "$profile" == runtime-16k || "$profile" == runtime-16k-standard ]]; then
   # This app's first release is offline. The online 36.1 first-boot control
   # retained an LMKD kill of Gboard during Google service/module downloads.
-  # Test the same actual IME journey with the guest network disabled. Never
+  # The diagnostic control also retained a GMS SIM_STATE_CHANGED startup ANR.
+  # Test the same actual journeys with the guest network disabled. Never
   # stop a package, clear a crash, fake an IME result or extend its deadline.
   adb shell cmd connectivity airplane-mode enable
   adb shell svc wifi disable
@@ -125,7 +126,7 @@ if [[ "$profile" == input-16k ]]; then
     sleep 1
   done
   {
-    printf 'scope=offline-input-fixture\nairplaneMode=%s\nwifi=%s\nmobileData=%s\n' "$airplane" "$wifi" "$mobile"
+    printf 'scope=offline-%s-fixture\nairplaneMode=%s\nwifi=%s\nmobileData=%s\n' "$profile" "$airplane" "$wifi" "$mobile"
     adb shell dumpsys connectivity
   } > "$output/network-environment.txt"
 fi
@@ -225,8 +226,8 @@ if [[ "$profile" == themes-16k ]]; then
   printf 'Separate appearance-only fixture; keyboard smoke is not attempted or qualified here.\n' > "$output/release-smoke-not-attempted.txt"
   pwsh -NoProfile -File ../tools/Test-ThemeAppearance.ps1 -AdbPath "$(command -v adb)" -CreateFixture 2>&1 | tee "$output/theme-appearance.log"
 else
-  smoke_options=(-CheckRotation -CheckLayers -CheckAlignment -CheckObjectMenu -CheckConnections -CheckMindMaps)
-  if [[ "$profile" == input-16k ]]; then smoke_options=(-DiagnoseFailedApply); fi
+  smoke_options=(-ConnectedColorApply -CheckRotation -CheckLayers -CheckAlignment -CheckObjectMenu -CheckConnections -CheckMindMaps)
+  if [[ "$profile" == input-16k ]]; then smoke_options=(-ConnectedColorApply -DiagnoseFailedApply); fi
   pwsh -NoProfile -File ../tools/Smoke-Test.ps1 -ArtifactsDirectory artifacts -AdbPath "$(command -v adb)" -Package dev.whiteboard.app \
     -ApkPath "$output/qualified-preview.apk" "${smoke_options[@]}" 2>&1 | tee "$output/release-smoke.log"
   if [[ "$profile" != input-16k ]]; then

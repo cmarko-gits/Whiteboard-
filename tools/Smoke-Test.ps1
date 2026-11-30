@@ -12,6 +12,7 @@ param(
     [switch] $SkipAdaptiveResize,
     [string] $ArtifactsDirectory = '',
     [switch] $DiagnoseFailedApply,
+    [switch] $ConnectedColorApply,
     [switch] $LoadHelpersOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -196,7 +197,12 @@ try {
     Find-Ui -Text '65B7F2' -Class 'android.widget.EditText' | Out-Null
     Capture 'release-color-keyboard-landscape'
     $taskStage = 'color-landscape-apply'
-    Tap-Ui (Find-Ui -Text 'Apply')
+    if ($ConnectedColorApply) {
+        . (Join-Path $taskRoot 'tools/MindMap-Smoke.ps1')
+        Tap-MindMapAction 'Apply'
+    } else {
+        Tap-Ui (Find-Ui -Text 'Apply')
+    }
     Find-Ui -Description 'Drawing canvas' | Out-Null
     $taskStage = 'drawing'
     Invoke-Adb shell wm size $taskPreviousSize | Out-Null
@@ -424,7 +430,7 @@ try {
             Set-Content (Join-Path $taskArtifacts 'release-smoke-failure-input-method.txt')
     } catch { }
     try { Capture 'release-smoke-failure' } catch { }
-    if ($DiagnoseFailedApply) {
+    if ($DiagnoseFailedApply -and -not $ConnectedColorApply) {
         $taskProbe = [ordered]@{ phase = $taskStage; originalFailureRetained = $true; actionSent = $false; status = 'not-applicable'; checkedAtUtc = [datetime]::UtcNow.ToString('o') }
         try {
             $taskProbeNodes = @(Get-Ui)
