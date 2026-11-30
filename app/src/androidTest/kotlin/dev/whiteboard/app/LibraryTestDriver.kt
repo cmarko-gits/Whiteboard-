@@ -84,7 +84,7 @@ internal fun testDialogField(device: UiDevice, label: String, resourceId: String
 
 /** API 26 can retain pre-rotation label descendants even after the visible window settles. */
 @Suppress("DEPRECATION")
-private fun refreshTestInputHierarchy(invalidateCache: Boolean = false) {
+internal fun refreshTestInputHierarchy(invalidateCache: Boolean = false) {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
     if (invalidateCache || Build.VERSION.SDK_INT <= 28) {
         // Reapplying the same public service info invalidates the framework's whole

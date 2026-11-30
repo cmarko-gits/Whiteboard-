@@ -19,7 +19,8 @@ private fun inspectDialogControl(
     byDescription: Boolean = false,
     automation: UiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation,
     expectedPackage: String = InstrumentationRegistry.getInstrumentation().targetContext.packageName,
-    skipSelected: Boolean = true
+    skipSelected: Boolean = true,
+    textClassName: String? = null
 ): DialogProbe {
     val root = automation.rootInActiveWindow ?: return DialogProbe(false)
     val owned = Collections.newSetFromMap(IdentityHashMap<AccessibilityNodeInfo, Boolean>())
@@ -38,7 +39,9 @@ private fun inspectDialogControl(
                 if (!bounds.isEmpty) scroll = bounds
             }
             val value = if (byDescription) node.contentDescription else node.text
-            if (value?.toString() == label && node.isVisibleToUser) {
+            if (value?.toString() == label && node.isVisibleToUser &&
+                (textClassName == null || node.className?.toString() == textClassName)
+            ) {
                 var owner: AccessibilityNodeInfo? = node
                 // Compose can remove ACTION_CLICK from a selected radio row. Its checked state
                 // still belongs to that row; climbing only to a clickable ancestor loses it.
@@ -81,11 +84,11 @@ internal fun clickConnectedUiControl(automation: UiAutomation, expectedPackage: 
 }
 
 /** Small overlapping physical swipes avoid API 26 accessibility page-scroll skipping a whole row. */
-private fun reachDialogText(device: UiDevice, label: String, activate: Boolean, towardTop: Boolean) {
+private fun reachDialogText(device: UiDevice, label: String, activate: Boolean, towardTop: Boolean, textClassName: String? = null) {
     val deadline = SystemClock.uptimeMillis() + 20_000
     var swipes = 0
     while (SystemClock.uptimeMillis() < deadline) {
-        val probe = inspectDialogControl(label, activate)
+        val probe = inspectDialogControl(label, activate, textClassName = textClassName)
         if (probe.found) return
         val bounds = probe.scroll
         if (bounds != null) {
@@ -110,6 +113,10 @@ private fun reachDialogText(device: UiDevice, label: String, activate: Boolean, 
 }
 
 internal fun clickTestDialogText(device: UiDevice, label: String) = reachDialogText(device, label, true, false)
+
+/** A list label must not activate an EditText containing the same search query. */
+internal fun clickTestDialogTextLabel(device: UiDevice, label: String) =
+    reachDialogText(device, label, true, false, textClassName = "android.widget.TextView")
 
 /** Activate the connected semantic owner while IME/layout changes invalidate screen coordinates. */
 internal fun clickTestDialogDescription(label: String) {

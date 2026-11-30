@@ -105,7 +105,7 @@ class MindMapEditorFlowTest {
         awaitTestKeyboardHidden(device)
         device.setOrientationNatural()
         device.waitForIdle()
-        click("Central idea")
+        clickTestDialogTextLabel(device, "Central idea")
         click("Add child")
         submitTitle("Native child")
         val withChild = save(board) { it.mindMaps.single().nodes.size == 6 }
@@ -131,7 +131,7 @@ class MindMapEditorFlowTest {
         device.waitForIdle()
         mapActions()
         click("Change parent")
-        click("People")
+        clickTestDialogTextLabel(device, "People")
         val reparented = save(board) { it.mindMaps.single().node(sibling.id).parentId == people.id }
         val managed = reparented.elements.first { it.id == reparented.mindMaps.single().node(sibling.id).connectionId } as Connector
         assertEquals(people.id, (managed.start as ConnectorEnd.Bound).targetId)
@@ -142,7 +142,7 @@ class MindMapEditorFlowTest {
         save(board) { it.mindMaps.single().node(sibling.id).parentId == people.id }
         mapActions()
         click("Mind maps")
-        click("People")
+        clickTestDialogTextLabel(device, "People")
         click("Collapse branch")
         val hidden = save(board) { it.mindMaps.single().node(people.id).collapsed }
         assertFalse(hidden.mindMapIndex!!.isVisible(sibling.id))

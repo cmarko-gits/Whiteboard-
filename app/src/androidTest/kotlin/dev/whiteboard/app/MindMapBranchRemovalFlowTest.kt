@@ -1,7 +1,9 @@
 package dev.whiteboard.app
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.SystemClock
+import android.view.Surface
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -53,7 +55,13 @@ class MindMapBranchRemovalFlowTest {
     }
     private fun selectAll() {
         clickTestDialogDescription("More actions")
-        clickTestDialogText(device, "Select all objects")
+        menuAction("Select all objects")
+    }
+    private fun menuAction(value: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // These early menu rows are visible without scrolling. Await the popup;
+        // the underlying canvas also exposes scrolling and must not receive a swipe.
+        clickConnectedUiControl(instrumentation.uiAutomation, context.packageName, value)
     }
 
     @After fun cleanup(): Unit = runBlocking {
@@ -76,6 +84,27 @@ class MindMapBranchRemovalFlowTest {
     }
     private fun restoreFontScale() {
         device.executeShellCommand(originalFontScale?.let { "settings put system font_scale $it" } ?: "settings delete system font_scale")
+    }
+
+    private suspend fun awaitConfiguration(fontScale: Float, rotation: Int? = null) = withTimeout(10_000) {
+        var matched = false
+        while (!matched) {
+            val actualRotation = device.displayRotation
+            val orientation = if (device.displayWidth > device.displayHeight) {
+                Configuration.ORIENTATION_LANDSCAPE
+            } else {
+                Configuration.ORIENTATION_PORTRAIT
+            }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val configuration = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<MainActivity>().firstOrNull()?.resources?.configuration
+                matched = configuration?.fontScale == fontScale && configuration.orientation == orientation
+            }
+            if (rotation != null && actualRotation != rotation) matched = false
+            if (!matched) delay(50)
+        }
+        // Legacy accessibility can retain pre-rotation bounds despite an updated screenshot.
+        refreshTestInputHierarchy(invalidateCache = true)
     }
 
     private suspend fun saveAndRead(board: Board, predicate: (Page) -> Boolean): Page {
@@ -117,16 +146,7 @@ class MindMapBranchRemovalFlowTest {
         device.executeShellCommand("settings put system font_scale 2.0")
         device.setOrientationLeft()
         device.waitForIdle()
-        withTimeout(10_000) {
-            var scale = 0f
-            while (scale != 2f) {
-                InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                    scale = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-                        .filterIsInstance<MainActivity>().firstOrNull()?.resources?.configuration?.fontScale ?: 0f
-                }
-                if (scale != 2f) delay(50)
-            }
-        }
+        awaitConfiguration(2f)
         button("Delete branch").click()
         saveAndRead(board) { it.elements.isEmpty() && it.mindMaps.isEmpty() }
         control("Undo").click()
@@ -135,6 +155,7 @@ class MindMapBranchRemovalFlowTest {
         restoreFontScale()
         device.setOrientationNatural()
         device.waitForIdle()
+        awaitConfiguration(originalFontScale ?: 1f, Surface.ROTATION_0)
 
         selectAll()
         control("Selection actions").click()
@@ -148,7 +169,7 @@ class MindMapBranchRemovalFlowTest {
         button("Cut branch").click()
         text("Unsaved changes")
         clickTestDialogDescription("More actions")
-        clickTestDialogText(device, context.getString(R.string.paste))
+        menuAction(context.getString(R.string.paste))
         val pasted = saveAndRead(board) { it.elements.size == 3 && it.mindMaps.size == 1 && it.mindMaps.single().id != tree.id }
         assertEquals(1, pasted.visibleElements.size)
         assertEquals(listOf(root.text, child.text), pasted.elements.filterIsInstance<Note>().map { it.text })
