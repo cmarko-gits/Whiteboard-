@@ -107,6 +107,28 @@ if [[ "$profile" == *16k* && "$page_size" != 16384 ]]; then echo 'This device is
   adb shell getprop ro.build.fingerprint
   adb shell getprop ro.product.model
 } > "$output/device-profile.txt"
+if [[ "$profile" == input-16k ]]; then
+  # This app's first release is offline. The online 36.1 first-boot control
+  # retained an LMKD kill of Gboard during Google service/module downloads.
+  # Test the same actual IME journey with the guest network disabled. Never
+  # stop a package, clear a crash, fake an IME result or extend its deadline.
+  adb shell cmd connectivity airplane-mode enable
+  adb shell svc wifi disable
+  adb shell svc data disable
+  network_deadline=$((SECONDS + 15))
+  while true; do
+    airplane=$(adb shell settings get global airplane_mode_on | tr -d '\r')
+    wifi=$(adb shell settings get global wifi_on | tr -d '\r')
+    mobile=$(adb shell settings get global mobile_data | tr -d '\r')
+    if [[ "$airplane" == 1 && "$wifi" == 0 && "$mobile" == 0 ]]; then break; fi
+    if ((SECONDS >= network_deadline)); then echo 'Offline fixture network state did not settle.' >&2; exit 1; fi
+    sleep 1
+  done
+  {
+    printf 'scope=offline-input-fixture\nairplaneMode=%s\nwifi=%s\nmobileData=%s\n' "$airplane" "$wifi" "$mobile"
+    adb shell dumpsys connectivity
+  } > "$output/network-environment.txt"
+fi
 adb shell settings put system screen_off_timeout 2147483647
 adb shell wm dismiss-keyguard
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$setting" 0; done
