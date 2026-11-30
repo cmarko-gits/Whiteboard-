@@ -1,6 +1,6 @@
 # Lokalni kandidat 0.8.1
 
-Aktuelni presek: 30. novembar 2026. Aplikacioni izvor je **b34fc7da2bf6c484aab5cb6d0b3182d7873b6820**, verzija **0.8.1/code 18**. Prva od tri završne softverske celine je završena; dodatna kvalifikacija i završni distribucioni paketi su otvoreni. Poslednja kompletno pripremljena distribucija ostaje [0.8.0](LOCAL-0.8.0-CANDIDATE.md).
+Aktuelni presek: 30. novembar 2026. Aplikacioni izvor je **b34fc7da2bf6c484aab5cb6d0b3182d7873b6820**, verzija **0.8.1/code 18**. Sve tri završne softverske celine su završene u navedenom lokalnom/emulatorskom opsegu: glavna matrica, pet dodatnih profila i provereni/potpisani APK/AAB. Preostale softverske celine: **0/3**. Prethodna [0.8.0](LOCAL-0.8.0-CANDIDATE.md) distribucija ostaje sačuvana. Ručne granice i stariji infrastrukturni nalazi navedeni su ispod.
 
 ## Završena glavna matrica
 
@@ -17,7 +17,7 @@ Svih šest originalnih arhiva ima proveren SHA-256. `artifacts/release-rc-b34fc7
 
 Prethodni 19f8216 završava 4/6: svi native profili prolaze 144/13, ali verify nema 23 license metapodatka, a kasniji API 36 dijagnostički APK build pada bez unutrašnjeg stacktrace-a. Njegovi originalni artefakti ostaju u `release-rc-19f8216-evidence.json`; nije tražen retry. B34fc7d uvodi bezbedno parsiran atomski POM cache, ograničene pokušaje samo za privremene mrežne greške, osam offline kontrola i detaljan dijagnostički build stacktrace. Lokalni prolaz i nova zelena matrica ne utvrđuju nezabeležen unutrašnji uzrok starog packaging pada.
 
-## Dodatna kvalifikacija u toku
+## Završena dodatna kvalifikacija
 
 Tooling **ac888a0ed94695f0d2bbacbcd589fa7ce181dab9** koristi zamrznut b34fc7d checkout i originalni R8 APK iz artefakta **15341013690** glavne matrice. Originalni archive SHA-256 je **7CCCA71D44B8B467040F8A65A5E246AC4C0EA0E33625B704BC024830F70CFDB4**, APK SHA-256 **D99E75DDCCD83A9D4D58601EE6B7E23EC841F84D08FB5C16DE133FBD3C4AD4D8**. Preuzimanje odbija drugi izvor, sadržaj ili istekao artefakt; nema latest fallback-a.
 
@@ -26,7 +26,7 @@ Tooling **ac888a0ed94695f0d2bbacbcd589fa7ce181dab9** koristi zamrznut b34fc7d ch
 | Teme/fontovi, API 36 / 16 KB, 32 originalne slike | [46339238118](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339238118) | Prolazi; svih 32 originala pregledano, podešavanja vraćena |
 | R8 HEX/landscape/IME, 36.1 / 16 KB, stvarno offline | [46345132023](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46345132023) | Prolazi ceo posao i health; 4 CPU/4096 MiB; stvarno offline pre/posle; originalni keyboard PNG pregledan |
 | Punih 144/13 bez dijagnostičkih dodataka, nova 36.1 / 16 KB slika | [46340769347](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46340769347) | Prolazi ceo posao: 144/13, R8/capture i health |
-| Punih 144/13 sa dijagnostičkim dodacima, 36.1 Google Play / 16 KB, stvarno offline | [46347000200](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46347000200) | Pokrenuta 4 CPU/4096 MiB kontrola na user slici; prethodni native 144/13 prolaz imao sistemski Perfetto abort |
+| Punih 144/13 sa dijagnostičkim dodacima, 36.1 Google Play / 16 KB, stvarno offline | [46347000200](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46347000200) | Prolazi ceo posao: 144/13, R8/capture, stvarno offline i health; isti APK, diagnostika ostaje uključena |
 | Punih 144/13 i pravi TalkBack servis, API 36 Google Play | [46339278730](https://github.com/cmarko-gits/Whiteboard-/actions/runs/46339278730) | Prolazi ceo posao, oba servisna slučaja, R8 i capture; podešavanja vraćena; govor nije poslušan |
 
 Prethodni otvoreni SQLite/JIT SIGSEGV, Google Play full-suite reopen i tamni status-bar nalazi ostaju u [ADDITIONAL-QUALIFICATION.md](ADDITIONAL-QUALIFICATION.md). Samo stvarni rezultati iste nove revizije mogu zatvoriti odgovarajući softverski nalaz.
@@ -47,9 +47,9 @@ Korekcija mrežnog dokaza: f854025/46341533276 je proveravao samo Settings zasta
 
 B1a461b input 46344178106 prolazi stvarni offline/IME/HEX/recovery/save/reopen tok, ali health beleži `com.android.vending` / `SIM_STATE_CHANGED` ANR. Dijagnostički 46344186239 staje pre native testova zbog odgovarajućeg GMS startup ANR-a. Logovi beleže guest CPU pressure `some avg10` oko 91% i I/O pressure oko 33–36%; to nije dokaz unutrašnjeg uzroka. Svi originalni neuspesi ostaju sačuvani, bez brisanja logova ili izuzetaka iz health kriterijuma.
 
-Tooling **7f6855062b0cabd852bf336ad3611c6ce2997de4** sprovodi zasebnu, ograničenu 4 CPU/4096 MiB kontrolu za input i dijagnostički profil. Zahteva najmanje četiri stvarna host CPU-a i dovoljno host memorije, beleži host/guest konfiguraciju i zadržava iste aplikacione asercije i rokove. Default konfiguracija ostalih profila ostaje 2 CPU; host test proverava idempotentnost i odbijanje nedozvoljenog CPU/RAM override-a. Input kontrola je prošla na host-u sa 4 CPU i 16078392 KiB RAM-a. Njen originalni keyboard PNG SHA-256 **E78C2E8DEF8AF3755B1097F212350FBC0702F3D53DBD0815B7DDD4B7EFF18BB4** prikazuje ceo `65B7F2`, Cancel/Apply i otvoren Gboard. Ovaj prolaz ne utvrđuje uzrok starih ANR-ova ili minimalni RAM telefona. Odvojeni source secret pregled ovog QA tooling-a obuhvata 475 fajlova bez nalaza. Četiri od pet dodatnih profila su završena; dijagnostički je još otvoren.
+Tooling **7f6855062b0cabd852bf336ad3611c6ce2997de4** sprovodi zasebnu, ograničenu 4 CPU/4096 MiB kontrolu za input i dijagnostički profil. Zahteva najmanje četiri stvarna host CPU-a i dovoljno host memorije, beleži host/guest konfiguraciju i zadržava iste aplikacione asercije i rokove. Default konfiguracija ostalih profila ostaje 2 CPU; host test proverava idempotentnost i odbijanje nedozvoljenog CPU/RAM override-a. Input kontrola je prošla na host-u sa 4 CPU i 16078392 KiB RAM-a. Njen originalni keyboard PNG SHA-256 **E78C2E8DEF8AF3755B1097F212350FBC0702F3D53DBD0815B7DDD4B7EFF18BB4** prikazuje ceo `65B7F2`, Cancel/Apply i otvoren Gboard. Ovaj prolaz ne utvrđuje uzrok starih ANR-ova ili minimalni RAM telefona. Odvojeni source secret pregled ovog QA tooling-a obuhvata 475 fajlova bez nalaza. U tom trenutku četiri od pet dodatnih profila su bila završena; završni prolaz petog je naveden u tabeli.
 
-Dijagnostički 7f68550/46345140871 prolazi **144/144 app i 13/13 data**, kao i ANR/Java-fatal proveru posle native toka. Odvojeni native health ipak otkriva `/system/bin/traced` SIGABRT: Perfetto abort navodi `Memory watchdog trigger`, RSS prozor **36012032** bajta prema sopstvenom limitu **33554432** bajta. Ceo posao ostaje neuspešan, a oba sirova test izlaza i originalni native stack su sačuvani. **C1de46722415acbd0dbe4e9d962f41167fe3ee35** zato zadržava b34fc7d, sve dijagnostičke zavisnosti, 144/13, 4 CPU/4096 MiB, stvarni offline režim i sve health/OS watchdog limite; menja samo 36.1 16 KB image flavor iz Google APIs `userdebug` u Google Play `user`, isti flavor na kome je input kontrola prošla. Novi rezultat je potreban; izbor druge slike ne predstavlja utvrđenu ispravku Perfetto uzroka ili API 35 kvalifikaciju.
+Dijagnostički 7f68550/46345140871 prolazi **144/144 app i 13/13 data**, kao i ANR/Java-fatal proveru posle native toka. Odvojeni native health ipak otkriva `/system/bin/traced` SIGABRT: Perfetto abort navodi `Memory watchdog trigger`, RSS prozor **36012032** bajta prema sopstvenom limitu **33554432** bajta. Ceo posao ostaje neuspešan, a oba sirova test izlaza i originalni native stack su sačuvani. **C1de46722415acbd0dbe4e9d962f41167fe3ee35** zato zadržava b34fc7d, sve dijagnostičke zavisnosti, 144/13, 4 CPU/4096 MiB, stvarni offline režim i sve health/OS watchdog limite; menja samo 36.1 16 KB image flavor iz Google APIs `userdebug` u Google Play `user`, isti flavor na kome je input kontrola prošla. Novi 46347000200 rezultat prolazi ceo posao u prvom pokušaju, uključujući 144/13, napredni R8 tok, capture, stvarno offline stanje i health. Izbor druge slike ne predstavlja utvrđenu ispravku starog Perfetto uzroka ili API 35 kvalifikaciju.
 
 ## Pregled paketa i bezbednosti
 
@@ -59,8 +59,14 @@ Lokalni Gitleaks pregled na checkout-u f223ecc prijavljuje 204 skenirane od 212 
 
 API 36 dijagnostika b34fc7d koristi drugi debug APK sa LeakCanary/Shark i tracing-om: šest editor/media ciklusa, 12 posmatranih View-ova, bez preostalih canvas instanci. Frame uzorak te instrumentovane scene ima 89 frejmova i p95 451,32 ms; to nije release FPS ili fizičko merenje odziva. Originalni `diagnostic-qualification.json` iz glavnog artefakta zadržava celu metodologiju, hash-eve i granice rezultata.
 
-## Preostali uslovi
+## Završni paketi i preostale ručne granice
 
-Posle stvarnog završetka dodatnih profila slede provera tačnih distribucionih APK/AAB kopija, poređenje tri originalna R8 payload-a, razvojni potpis za kompatibilnu lokalnu nadogradnju i vlasnički AAB upload potpis sa ponovnom validacijom. Privatni ključ ostaje izvan Git-a i CI-ja.
+Svi dodatni profili su digest-provereni i vezani za b34fc7d i isti originalni R8 APK: `artifacts/release-b34fc7d-supplemental-qualified.json`. Provereni su stvarni 144/13 izlazi, oba prava TalkBack slučaja, vraćena podešavanja, sva 32 pregledana originala i stvarno offline stanje pre/posle input i dijagnostičkog profila. Glavni strict package gate ponovo potvrđuje 519/144/13, tri R8 toka, dve dijagnostike, upgrade, window/adaptive i tačan source.
+
+Razvojni preview APK `artifacts/whiteboard-local-0.8.1-preview.apk`, **2582659** bajtova, SHA-256 **F6628217C9C8117A2AD115B212E25FE98B1DA57B5B54A6B54365AAE1C496B2A8**, ima proveren v2/v3 razvojni potpis i isti lokalni razvojni identitet prethodnog preview-a. Svih **381** payload/manifest stavki jednako je u sva tri originalna R8 APK-a; nula payload razlika. Isključene su samo četiri imenovane signer .RSA/.SF stavke i namerno različiti signing blokovi.
+
+Vlasnički upload AAB `artifacts/whiteboard-0.8.1-play-upload.aab` ima SHA-256 **97695FCEB567D072613A59604C0FDD1971BA607F70A4EE525C8D100A15B19D96**. Strict jarsigner potvrđuje upload sertifikat **67158377779CBECE20CBED2E46F0D44EB337128E547F2B980FE648D720A3A522**; svih **390** originalnih AAB stavki ostaje nepromenjeno, DEX/native sadržaj jednak je kvalifikovanom preview-u i potpisani AAB ponovo prolazi zvanični bundletool validate. To nije Google Play App Signing sertifikat niti izvršena Play predaja. Privatni ključ ostaje izvan Git-a i CI-ja.
+
+Dokazi: `artifacts/release-rc-b34fc7d-{packages,release-content-match}.json`, `artifacts/whiteboard-0.8.1-owner-signing.json` i povezani bundle/security izveštaji. APK/AAB nisu instalirani na fizički telefon.
 
 Fizički telefon je odložen po izboru korisnika. Govorni TalkBack, fizičko GPU/low-RAM/OEM/stylus profilisanje i nezavisna prenosiva kopija ključa nisu potvrđeni. Nema novih lokalnih SDK/system-image preuzimanja; dodatni disk limit ostaje 3.400.000.000 bajtova. Cloud, backend, AI i Play predaja ostaju van ovog izdanja i zadatka.
